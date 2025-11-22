@@ -1,0 +1,184 @@
+# =============================
+# Node.js / NestJS / General
+# =============================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build outputs
+dist/
+build/
+.out/
+.next/
+.nuxt/
+.svelte-kit/
+.vite/
+.astro/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+.nyc_output/
+
+# Dependency directories (if you use pnpm workspaces)
+.pnp.*
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# NestJS specific
+*.tsbuildinfo
+nest-cli.json
+
+# =============================
+# Frontend (covers React, Vue, Next.js, Vite, etc.)
+# =============================
+# React / CRA
+/react-app-env.d.ts
+/.cache
+/.parcel-cache
+
+# Next.js
+.next/
+out/
+
+# Vite
+.vite/
+
+# Nuxt
+.nitro/
+.output/
+
+# Vue
+.vuepress/dist
+
+# Gatsby
+/public
+.cache/
+
+# =============================
+# Docker
+# =============================
+.dockerignore
+Dockerfile*
+docker-compose*.yml
+docker-compose*.yaml
+!.dockerignore.example
+!docker-compose.override.yml
+
+# =============================
+# OS & Editor
+# =============================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trashes
+
+# Editor directories and files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.code-workspace
+
+# =============================
+# Testing
+# =============================
+jest-cache/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# =============================
+# Miscellaneous
+# =============================
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# Local Netlify and Vercel folders
+.netlify
+.vercel
+
+# TurboRepo / Nx cache (if you use them later)
+.turbo/
+.cache/
+nx.json
+
+# MongoDB / Redis local data (if you run them locally without Docker)
+dump.rdb
+mongodump/
+data/
+
+# ============================
+# Project-specific ignores (adjust paths if needed)
+# ============================
+
+# Frontend
+/frontend/node_modules/
+!/frontend/.env.example
+
+# Microservice 1
+/apps/user-service/dist/
+/apps/user-service/node_modules/
+/apps/user-service/.env
+
+# Microservice 2
+/apps/auth-service/dist/
+/apps/auth-service/node_modules/
+/apps/auth-service/.env
+
+# Or if your structure is flat:
+/user-service/node_modules/
+/user-service/dist/
+/auth-service/node_modules/
+/auth-service/dist/
+
+# ============================
+# Keep these (uncomment if you have them)
+/# ============================
+# !.env.example
+# !.env.production
+# !docker-compose.yml
+# !Dockerfile
