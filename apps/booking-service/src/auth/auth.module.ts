@@ -11,12 +11,12 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     UserModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'supersecretkey',
+      secret: process.env.JWT_SECRET || 'BOOKINGROOMSNEXAMINDS',
       signOptions: { expiresIn: '1d' },
     }),
   ],
   providers: [AuthService, JwtStrategy],
   controllers: [AuthController],
-  exports: [AuthService],
+  exports: [AuthService,JwtStrategy],
 })
 export class AuthModule {}
