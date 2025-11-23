@@ -10,9 +10,29 @@
   --color-danger:    rgb(239 68 68);
   --color-muted:     rgb(243 244 246);
   --color-light-gray: rgb(171 184 195);
-
+--color-muted-foreground: rgb(107 114 128);
   --radius: 0rem;
 }
+@layer base {
+:root {
+    --font-epilogue: "Epilogue", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  }
+
+  .font-epilogue {
+    font-family: var(--font-epilogue);
+  }
+  
+  html, body, button, input, textarea, select {
+    font-family: var(--font-epilogue) !important;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+}
+
 
 
 :root {
