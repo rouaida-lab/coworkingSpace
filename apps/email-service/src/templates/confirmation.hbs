@@ -1,0 +1,16 @@
+<h2>Booking {{#if confirmed}}confirmed{{else}}created (pending confirmation){{/if}}</h2>
+<p>Room: {{roomNumber}}</p>
+<p>Start: {{startTime}}</p>
+<p>End: {{endTime}}</p>
+
+{{#if guests}}
+<p>Guests:</p>
+<ul>
+  {{#each guests}}<li>{{this}}</li>{{/each}}
+</ul>
+{{/if}}
+
+{{#unless confirmed}}
+<p>Please confirm your booking by clicking the link below:</p>
+<p><a href="{{confirmationLink}}">{{confirmationLink}}</a></p>
+{{/unless}}

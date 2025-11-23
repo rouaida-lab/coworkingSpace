@@ -1,6 +1,13 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Logger,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 import { Booking, BookingDocument, BookingStatus } from './schemas/booking.schema';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { JwtService } from '@nestjs/jwt';
@@ -17,33 +24,27 @@ export class BookingService {
   private readonly logger = new Logger(BookingService.name);
 
   constructor(
-    @InjectModel(Booking.name)
-    private readonly bookingModel: Model<BookingDocument>,
+    @InjectModel(Booking.name) private readonly bookingModel: Model<BookingDocument>,
     @InjectModel(Room.name) private readonly roomModel: Model<RoomDocument>,
     private readonly jwtService: JwtService,
+
+    @InjectQueue('email') private readonly emailQueue: Queue,
   ) {}
 
   async create(dto: CreateBookingDto, user: UserPayloadDto) {
-    this.logger.log(`User ${user.userId} attempting to create booking for room ${dto.roomNumber}`);
+    this.logger.log(`User ${user.userId} creating booking for room ${dto.roomNumber} `);
+    
+    const { startTime, endTime, roomNumber, guests = [] } = dto;
 
-    const { startTime, endTime, roomNumber } = dto;
-
-    const roomExists = await this.roomModel.findOne({ roomNumber }).exec();
-    if (!roomExists) {
-      this.logger.warn(`Room ${roomNumber} does not exist — booking rejected`);
-      throw new NotFoundException(`Room ${roomNumber} does not exist`);
-    }
+    const room = await this.roomModel.findOne({ roomNumber }).exec();
+    if (!room) throw new NotFoundException(`Room ${roomNumber} not found`);
 
     if (user.userType === MembershipType.REGULAR) {
       const start = new Date(startTime);
-      const end = new Date(endTime);
-
-      const isWeekend = start.getDay() === 0 || start.getDay() === 6;
-      const isOutOfHours = start.getHours() < 8 || end.getHours() > 18;
-
+      const isWeekend = [0, 6].includes(start.getDay());
+      const isOutOfHours = start.getHours() < 8 || new Date(endTime).getHours() > 18;
       if (isWeekend || isOutOfHours) {
-        this.logger.warn(`Booking rejected for room ${roomNumber}: outside business hours for regular user ${user.userId}`);
-        throw new BadRequestException('Regular members can book only during business hours.');
+        throw new BadRequestException('Regular members can only book Mon–Fri, 8 AM–6 PM');
       }
     }
 
@@ -51,84 +52,126 @@ export class BookingService {
       roomNumber,
       status: BookingStatus.CONFIRMED,
       $or: [{ startTime: { $lt: endTime }, endTime: { $gt: startTime } }],
-    }).exec();
+    });
+    if (conflict) throw new BadRequestException('Room already booked at this time');
 
-    if (conflict) {
-      this.logger.warn(`Booking conflict detected for room ${roomNumber} at ${startTime} - ${endTime}`);
-      throw new BadRequestException('Room is already booked at this time.');
-    }
+    
     const booking = await this.bookingModel.create({
       ...dto,
       userId: user.userId,
       status: BookingStatus.PENDING,
     });
-    this.logger.log(`Booking created with ID ${booking._id.toString()} and status PENDING for user ${user.userId}`);
 
-    let token: string;
-    try {
-      token = this.jwtService.sign<JwtPayload>({ bookingId: booking._id.toString() }, { expiresIn: '1h' });
-      this.logger.log(`Confirmation token generated for booking ID ${booking._id.toString()}`);
-    } catch (err: unknown) {
-      this.logger.error(`Error generating confirmation token for booking ID ${booking._id.toString()}`, err as Error);
-      throw new BadRequestException('Error generating confirmation token.');
+
+    const token = this.jwtService.sign(
+      { bookingId: booking._id.toString() },
+      { expiresIn: '1h' },
+    );
+const startTimes = new Date(dto.startTime).getTime();
+  const endTimes = new Date(dto.endTime).getTime();
+  const now = Date.now();
+
+  const recipients = [user.email];
+   
+    await this.emailQueue.add('send', {
+      to: [user.email, ...guests],
+      subject: 'Please confirm your booking',
+      template: 'confirmation',
+      context: {
+        name: 'Guest',
+        bookingId: booking._id.toString(),
+        roomNumber,
+        startTime,
+        endTime,
+        guests,
+      confirmationLink: `${process.env.API_URL}/booking/confirm?token=${token}`,
+      },
+    });
+
+    this.logger.log(`Confirmation email queued for ${user.email}`);
+// 2. Reminder: 5 minutes before START
+  if (startTimes - now > 0) {
+    const delayBeforeStart = startTimes - now - 5 * 60 * 1000; // 5 min before
+    if (delayBeforeStart > 0) {
+      await this.emailQueue.add('reminder', {
+        to: recipients,
+        subject: 'Your booking starts in 5 minutes!',
+        template: 'reminder',
+        context: {
+          bookingId: booking._id.toString(),
+          roomNumber: dto.roomNumber,
+          startTime: dto.startTime,
+          endTime: dto.endTime,
+          type: 'start',
+        },
+      }, { delay: delayBeforeStart });
     }
+  }
 
+  if (endTimes - now > 0) {
+    const delayBeforeEnd = endTimes - now - 5 * 60 * 1000; // 5 min before end
+    if (delayBeforeEnd > 0) {
+      await this.emailQueue.add('reminder', {
+        to: recipients,
+        subject: 'Your booking ends in 5 minutes',
+        template: 'reminder',
+        context: {
+          bookingId: booking._id.toString(),
+          roomNumber: dto.roomNumber,
+          startTime: dto.startTime,
+          endTime: dto.endTime,
+          type: 'end',
+        },
+      }, { delay: delayBeforeEnd });
+          this.logger.log(`Reminder email queued for end of booking to ${recipients.join(', ')} after ${delayBeforeEnd} ms`);
+
+    }
+  }
     return {
-      message: 'Booking created. Please confirm via the email link.',
+      message: 'Booking created! Check your email to confirm.',
       bookingId: booking._id.toString(),
       confirmationToken: token,
     };
   }
 
   async confirmBooking(token: string) {
-    this.logger.log('Attempting to confirm booking via token');
-
-    let decoded: unknown;
+    let payload: JwtPayload;
     try {
-      decoded = this.jwtService.verify(token);
+      payload = this.jwtService.verify<JwtPayload>(token);
     } catch {
-      this.logger.warn('Invalid or expired confirmation token');
-      throw new BadRequestException('Invalid or expired confirmation token.');
+      throw new BadRequestException('Invalid or expired token');
     }
 
-    if (
-      typeof decoded !== 'object' ||
-      decoded === null ||
-      !('bookingId' in decoded) ||
-      typeof (decoded as any).bookingId !== 'string'
-    ) {
-      this.logger.warn('Invalid token payload');
-      throw new BadRequestException('Invalid token payload.');
-    }
-
-    const payload: JwtPayload = decoded as JwtPayload;
-
-    const booking = await this.bookingModel.findById(payload.bookingId).exec();
-    if (!booking) {
-      this.logger.warn(`Booking not found with ID ${payload.bookingId}`);
-      throw new NotFoundException('Booking not found.');
+    const booking = await this.bookingModel.findById(payload.bookingId);
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (booking.status === BookingStatus.CONFIRMED) {
+      return { message: 'Already confirmed', booking };
     }
 
     booking.status = BookingStatus.CONFIRMED;
     await booking.save();
-    this.logger.log(`Booking confirmed with ID ${booking._id.toString()}`);
 
-    return {
-      message: 'Booking confirmed successfully.',
-      booking,
-    };
+   
+    await this.emailQueue.add('send', {
+      to: ['guest@example.com'],
+      subject: 'Your booking is confirmed!',
+      template: 'confirmation',
+      context: {
+        name: 'Guest',
+        bookingId: booking._id.toString(),
+        roomNumber: booking.roomNumber,
+        startTime: booking.startTime,
+        endTime: booking.endTime,
+        confirmed: true,
+      },
+    });
+
+    return { message: 'Booking confirmed!', booking };
   }
 
   async findOne(id: string) {
-    this.logger.log(`Finding booking with ID ${id}`);
-    const booking = await this.bookingModel.findById(id).exec();
-
-    if (!booking) {
-      this.logger.warn(`Booking not found with ID ${id}`);
-      throw new NotFoundException('Booking not found.');
-    }
-
-    this.logger.log(`Booking retrieved with ID ${id}`);
+    const booking = await this.bookingModel.findById(id).lean();
+    if (!booking) throw new NotFoundException('Not found');
     return booking;
   }
 }

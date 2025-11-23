@@ -1,0 +1,47 @@
+<!-- apps/email-service/src/templates/reminder.hbs -->
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Booking Reminder</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+    .card { max-width: 600px; margin: 40px auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .header { background: #007bff; color: white; padding: 30px; text-align: center; }
+    .content { padding: 30px; }
+    .alert { padding: 20px; border-radius: 8px; font-size: 20px; font-weight: bold; text-align: center; margin: 20px 0; }
+    .start { background: #d4edda; color: #155724; border: 2px solid #c3e6cb; }
+    .end { background: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>⏰ Booking Reminder</h1>
+    </div>
+    <div class="content">
+
+      {{#if (eq type "start")}}
+        <div class="alert start">
+          Your booking starts in 5 minutes!
+        </div>
+        <p>Head to the room now — it's almost time!</p>
+      {{else}}
+        <div class="alert end">
+          Your booking ends in 5 minutes
+        </div>
+        <p>Please wrap up and leave the room on time.</p>
+      {{/if}}
+
+      <p><strong>Room:</strong> {{roomNumber}}</p>
+      <p><strong>From:</strong> {{startTime}}</p>
+      <p><strong>To:</strong> {{endTime}}</p>
+      <p><strong>Booking ID:</strong> {{bookingId}}</p>
+
+      <hr>
+      <small>Coworking Space • This is an automated message</small>
+    </div>
+  </div>
+</body>
+</html>
