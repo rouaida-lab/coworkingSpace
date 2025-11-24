@@ -29,8 +29,6 @@ export class Booking {
   @Prop({ enum: BookingStatus, default: BookingStatus.PENDING })
   status: BookingStatus;
 
-  @Prop({ default: false })
-  emailConfirmed: boolean; // true after clicking confirmation link
 }
 
 export const BookingSchema = SchemaFactory.createForClass(Booking);
