@@ -4,6 +4,7 @@ import { CreateBookingDto } from './dto/create-booking.dto';
 import { ConfirmBookingDto } from './dto/confirm-booking.dto';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from 'src/auth/guards/auth.guard';
+import { UserPayloadDto } from 'src/user/dto/user-payload.dto';
 
 @ApiTags('Bookings')
 @Controller('bookings')
@@ -15,7 +16,7 @@ export class BookingController {
   @ApiOperation({ summary: 'Create a new booking' })
   @ApiResponse({ status: 201, description: 'Booking created successfully' })
   create(@Body() dto: CreateBookingDto, @Request() req) {
-  const user = req.user; 
+  const user = req.user as unknown as UserPayloadDto; 
     return this.bookingService.create(dto, user);  
   }
 
