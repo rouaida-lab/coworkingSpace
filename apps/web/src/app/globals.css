@@ -1,27 +1,35 @@
 @import "tailwindcss";
 
-
+/* ──────────────────────────────────────────────────────────────
+   1. Variables de thème
+   ────────────────────────────────────────────────────────────── */
 @theme {
   --color-primary: rgb(255 131 26);  
   --color-primary-foreground: rgb(255 255 255);
-
   --color-secondary: rgb(156 163 175);
-  --color-success:   rgb(34 197 94);
-  --color-danger:    rgb(239 68 68);
-  --color-muted:     rgb(243 244 246);
+  --color-success: rgb(34 197 94);
+  --color-danger: rgb(239 68 68);
+  --color-muted: rgb(243 244 246);
   --color-light-gray: rgb(171 184 195);
---color-muted-foreground: rgb(107 114 128);
+  --color-muted-foreground: rgb(107 114 128);
   --radius: 0rem;
+
+  --background: rgb(255 255 255);
+  --foreground: rgb(23 23 23);
 }
+
+/* ──────────────────────────────────────────────────────────────
+   2. Fonts globales
+   ────────────────────────────────────────────────────────────── */
 @layer base {
-:root {
+  :root {
     --font-epilogue: "Epilogue", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   }
 
   .font-epilogue {
     font-family: var(--font-epilogue);
   }
-  
+
   html, body, button, input, textarea, select {
     font-family: var(--font-epilogue) !important;
   }
@@ -33,59 +41,40 @@
   }
 }
 
-
-
-:root {
-  --background: rgb(255 255 255);
-  --foreground: rgb(23 23 23);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: rgb(10 10 10);
-    --foreground: rgb(237 237 237);
-  }
-}
-
-
+/* ──────────────────────────────────────────────────────────────
+   3. Utilities personnalisées
+   ────────────────────────────────────────────────────────────── */
 @layer utilities {
   .hover\:bg-primary\/90:hover {
     background-color: rgb(255 131 26 / 0.9);
   }
 }
 
-
+/* ──────────────────────────────────────────────────────────────
+   4. Composants
+   ────────────────────────────────────────────────────────────── */
 @layer components {
+  /* Card */
   .card {
-  @apply bg-gray-50 border-none;
-  @apply rounded-[var(--radius)];
-  @apply border shadow-xl;
-  @apply overflow-hidden;
-}
-.card-header {
-  @apply px-10 py-4 text-center bg-primary/80 text-primary-foreground;
-}
+    @apply bg-gray-50 border-none rounded-[var(--radius)] border shadow-xl overflow-hidden;
+  }
 
-.card-body {
-  @apply p-10 bg-gray-50 ;
-}
+  .card-header {
+    @apply px-10 py-4 text-center bg-primary/80 text-primary-foreground;
+  }
 
+  .card-body {
+    @apply p-10 bg-gray-50;
+  }
+
+  /* Input */
   .input {
-  @apply w-full;
-  @apply px-5 py-3; /* padding amélioré */
-  @apply border-2  border-light-gray rounded-[var(--radius)];
-  @apply bg-gray-50 dark:bg-gray-900;
-  @apply  placeholder:text-gray-400;
-  @apply text-base leading-tight; /* meilleur rendu */
-  @apply transition-all duration-200;
-  @apply shadow-sm; /* léger relief */
+    @apply w-full px-5 py-3 border-2 border-light-gray rounded-[var(--radius)];
+    @apply bg-gray-50 placeholder:text-gray-400;
+    @apply text-base leading-tight transition-all duration-200 shadow-sm;
+    @apply focus:border-primary focus:border-2 focus:outline-none;
+  }
 
-  /* Focus state amélioré */
-  @apply focus:border-primary  focus:border-2 focus:outline-none;
-}
-
-
-  /* Variantes optionnelles */
   .input-success {
     @apply border-success focus:border-success focus:ring-success/40;
   }
@@ -94,27 +83,24 @@
     @apply border-danger focus:border-danger focus:ring-danger/40;
   }
 
+  /* Buttons */
   .btn {
-    @apply inline-flex items-center justify-center font-medium transition;
-    @apply bg-primary  text-primary-foreground hover:bg-primary/90;
-    @apply px-6 py-3;
+    @apply inline-flex items-center justify-center font-medium transition px-6 py-3;
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
   }
 
   .btn-black {
-    @apply inline-flex items-center justify-center font-medium transition;
+    @apply inline-flex items-center justify-center font-medium transition px-6 py-3;
     @apply bg-black text-primary-foreground hover:bg-primary/90;
-    @apply px-6 py-3;
   }
 
   .btn-outline {
     @apply border border-primary bg-transparent text-primary hover:bg-primary/10;
   }
-
- 
 }
 
 /* ──────────────────────────────────────────────────────────────
-   5. Base styles
+   5. Styles de base du body
    ────────────────────────────────────────────────────────────── */
 body {
   @apply min-h-screen bg-[var(--background)] text-[var(--foreground)];

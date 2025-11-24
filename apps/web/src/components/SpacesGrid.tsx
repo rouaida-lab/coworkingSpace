@@ -41,7 +41,7 @@ Do More Than Just Work. Create. Innovate.
             key={room.roomNumber}
             className="block "
           >
-            <article className=" relative overflow-hidden rounded-[var(--radius)] shadow-xl bg-white dark:bg-gray-900 ">
+            <article className=" relative overflow-hidden rounded-[var(--radius)] shadow-xl bg-white ">
               
               <div className="relative overflow-hidden">
                 <Image

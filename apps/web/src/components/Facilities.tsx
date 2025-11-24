@@ -23,7 +23,7 @@ const facilities = [
 
 export default function Facilities() {
   return (
-    <section className="py-20 bg-primary/5  dark:bg-gray-900">
+    <section className="py-20 bg-primary/5  ">
       <div className="container mx-auto px-6 text-center">
         <p className="text-primary font-semibold text-sm tracking-[0.5em] uppercase">
           Facilities

@@ -22,7 +22,7 @@ export default function Button({
     default: "bg-primary text-primary-foreground hover:bg-primary/90",
     outline: "border border-primary bg-transparent text-primary hover:bg-primary/10",
     black: "bg-black text-white hover:bg-black/90",
-    ghost: "hover:bg-gray-100 dark:hover:bg-gray-800",
+    ghost: "hover:bg-gray-100 ",
   };
 
   const sizes = {

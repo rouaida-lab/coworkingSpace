@@ -7,7 +7,7 @@ export default async function Navbar() {
   const user = await getCurrentUser();
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 bg-white dark:bg-gray-900/80 backdrop-blur-lg">
+    <header className="fixed inset-x-0 top-0 z-50 bg-white ">
       <div className="container mx-auto px-6 lg:px-8 flex items-center justify-between h-20">
         <Link href="/" className="flex items-center">
           <img src="/images/logo.png" alt="Varspace" className="h-12" />
