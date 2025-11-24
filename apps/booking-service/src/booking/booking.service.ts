@@ -27,6 +27,7 @@ export class BookingService {
   constructor(
     @InjectModel(Booking.name) private readonly bookingModel: Model<BookingDocument>,
     @InjectModel(Room.name) private readonly roomModel: Model<RoomDocument>,
+    @InjectModel('User') private readonly userModel: Model<any>,
     private readonly jwtService: JwtService,
 
     @InjectQueue('email') private readonly emailQueue: Queue,
@@ -106,6 +107,7 @@ async confirmBooking(token: string) {
     throw new BadRequestException('Invalid or expired token');
   }
 
+  // 1. Find booking
   const booking = await this.bookingModel.findById(payload.bookingId);
   if (!booking) throw new NotFoundException('Booking not found');
 
@@ -113,7 +115,7 @@ async confirmBooking(token: string) {
     return { message: 'Already confirmed', booking };
   }
 
-  // Vérifier qu’aucune autre réservation confirmée n’a pris la place
+  // 2. Check conflicts
   const conflict = await this.bookingModel.findOne({
     roomNumber: booking.roomNumber,
     status: BookingStatus.CONFIRMED,
@@ -126,74 +128,102 @@ async confirmBooking(token: string) {
     await booking.save();
     throw new BadRequestException('This time slot was taken by someone else.');
   }
-const startTimeMs = new Date(booking.startTime).getTime();
-const endTimeMs = new Date(booking.endTime).getTime();
+
+  // 3. Convert dates
+  const startTimeMs = new Date(booking.startTime).getTime();
+  const endTimeMs = new Date(booking.endTime).getTime();
   const formattedStart = format(new Date(startTimeMs), "PPPp");
   const formattedEnd = format(new Date(endTimeMs), "PPPp");
-  // CONFIRMÉ → on passe en CONFIRMED
+
+  // 4. Confirm booking
   booking.status = BookingStatus.CONFIRMED;
   await booking.save();
-await this.emailQueue.add('send', { to: [booking.guests],
-   subject: 'Your invited to the booking', template: 'invitation', 
-   context: { roomNumber: booking.roomNumber, startTime: formattedStart, endTime: formattedEnd, bookingId: booking._id.toString(), }, });
- const now = Date.now(); // shorter and safer
 
+  // 5. Find main user
+  const user = await this.userModel.findById(booking.userId);
+  if (!user) throw new NotFoundException('User not found');
 
-// === 1. Reminder: 5 minutes BEFORE START ===
-if (startTimeMs > now) {
-  const delayUntilStartReminder = startTimeMs - now - 5 * 60 * 1000; // ms until 5 min before start
+  // 6. Prepare recipients list (main user + guests)
+  const reminderRecipients = [
+    user.email,
+    booking.guests,
+  ];
 
-  if (delayUntilStartReminder > 0) {
-    this.logger.log(`Scheduling START reminder in ${Math.round(delayUntilStartReminder / 1000)} seconds`);
-    await this.emailQueue.add('reminder', {
-      to: booking.guests,
-      subject: 'Your booking starts in 5 minutes!',
-      template: 'reminder',
-        context: {
-      type: 'start',
-      year: new Date().getFullYear(),
-      bookingId: booking._id.toString(),
-      roomNumber: booking.roomNumber,
-      startTime: formattedStart,
-      endTime: formattedEnd,
-      text: 'Your booking will start in 5 minutes. Please make your way to the room.',
-    },
-    }, { delay: delayUntilStartReminder });
-  }
-}
-
-// === 2. Reminder: 5 minutes BEFORE END ===
-if (endTimeMs > now) {
-  const delayUntilEndReminder = endTimeMs - now - 5 * 60 * 1000;
-
-  if (delayUntilEndReminder > 0) {
-    this.logger.log(`Scheduling END reminder in ${Math.round(delayUntilEndReminder / 60000)} minutes`);
-    await this.emailQueue.add('reminder', {
-      to: booking.guests,
-      subject: 'Your booking ends in 5 minutes',
-      template: 'reminder',
+  // 7. Send confirmation email
+  await this.emailQueue.add('send', {
+    to: booking.guests,
+    subject: 'You are invited to the booking',
+    template: 'invitation',
     context: {
-      type: 'end',
-      year: new Date().getFullYear(),
-      bookingId: booking._id.toString(),
       roomNumber: booking.roomNumber,
       startTime: formattedStart,
       endTime: formattedEnd,
-      text: 'Your booking will end in 5 minutes. Please wrap up.',
+      bookingId: booking._id.toString(),
+      year: new Date().getFullYear(),
     },
-    }, { delay: delayUntilEndReminder });
-  } else {
-    this.logger.log('End reminder not scheduled: booking ends too soon or already passed');
+  });
+
+  const now = Date.now();
+
+  // === 8. Reminder: 5 minutes BEFORE START ===
+  if (startTimeMs > now) {
+    const delay = startTimeMs - now - 5 * 60 * 1000;
+    if (delay > 0) {
+      this.logger.log(`Scheduling START reminder in ${Math.round(delay / 1000)} seconds`);
+      await this.emailQueue.add(
+        'reminder',
+        {
+          to: reminderRecipients,
+          subject: 'Your booking starts in 5 minutes!',
+          template: 'reminder',
+          context: {
+            type: 'start',
+            year: new Date().getFullYear(),
+            bookingId: booking._id.toString(),
+            roomNumber: booking.roomNumber,
+            startTime: formattedStart,
+            endTime: formattedEnd,
+            text: 'Your booking will start in 5 minutes. Please make your way to the room.',
+          },
+        },
+        { delay }
+      );
+    }
   }
-}
+
+  // === 9. Reminder: 5 minutes BEFORE END ===
+  if (endTimeMs > now) {
+    const delay = endTimeMs - now - 5 * 60 * 1000;
+    if (delay > 0) {
+      this.logger.log(`Scheduling END reminder in ${Math.round(delay / 60000)} minutes`);
+      await this.emailQueue.add(
+        'reminder',
+        {
+          to: reminderRecipients,
+          subject: 'Your booking ends in 5 minutes',
+          template: 'reminder',
+          context: {
+            type: 'end',
+            year: new Date().getFullYear(),
+            bookingId: booking._id.toString(),
+            roomNumber: booking.roomNumber,
+            startTime: formattedStart,
+            endTime: formattedEnd,
+            text: 'Your booking will end in 5 minutes. Please wrap up.',
+          },
+        },
+        { delay }
+      );
+    } else {
+      this.logger.log('End reminder not scheduled: booking ends too soon or already passed');
+    }
+  }
 
   this.logger.log(`Booking ${booking._id.toString()} confirmed and reminders scheduled`);
 
-  return {
-    message: 'Booking confirmed successfully!',
-    booking,
-  };
+  return { message: 'Booking confirmed successfully!', booking };
 }
+
 
 async findOne(id: string) {
     const booking = await this.bookingModel.findById(id).lean();

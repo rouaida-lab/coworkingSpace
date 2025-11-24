@@ -15,7 +15,7 @@ export const createBookingSchema = z
       .string()
       .optional()
       .transform((val) => (val ? val.split(',').map(e => e.trim()).filter(Boolean) : []))
-      .pipe(z.array(z.string().email('Email invalide')).max(10)),
+      .pipe(z.array(z.email('Email invalide')).max(10)),
   })
   .refine(
     (data) => new Date(data.endTime) > new Date(data.startTime),

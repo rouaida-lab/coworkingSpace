@@ -9,10 +9,11 @@ import { RoomModule } from 'src/room/room.module';
 import { AuthModule } from 'src/auth/auth.module';
 
 import { BullModule } from '@nestjs/bullmq';
+import { User, UserSchema } from 'src/user/schemas/user.schema';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Booking.name, schema: BookingSchema }]),
+    MongooseModule.forFeature([{ name: Booking.name, schema: BookingSchema }, { name: User.name, schema: UserSchema }, ]),
     AuthModule,
     RoomModule,
 

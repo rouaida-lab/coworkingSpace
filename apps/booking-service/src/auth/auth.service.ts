@@ -53,4 +53,15 @@ export class AuthService {
     this.logger.log(`User logged in successfully: ${loginDto.email}`);
     return { message: 'Login successful' };
   }
+  logout(res: Response) {
+    this.logger.log('User logging out - clearing JWT cookie');
+
+    res.clearCookie('jwt', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+    });
+
+    return { message: 'Logout successful' };
+  }
 }
