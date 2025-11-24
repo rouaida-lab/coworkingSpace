@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import * as cookieParser from 'cookie-parser'; 
+import { SeedService } from './room/database/seed.rooms.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -19,6 +20,8 @@ async function bootstrap() {
 forbidNonWhitelisted: false, 
   transform: true,
   }));
+   const seedService = app.get(SeedService);
+  await seedService.seedRooms();
 
   const config = new DocumentBuilder()
     .setTitle('Booking Service')

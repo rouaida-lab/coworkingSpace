@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UserService } from '../user/user.service';
-import { RegisterDto, LoginDto } from './dto';
+import {  LoginDto } from './dto';
 import { Response } from 'express';
 
 @Injectable()
@@ -14,16 +14,6 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async register(registerDto: RegisterDto) {
-    this.logger.log(`Registering user with email: ${registerDto.email}`);
-    const hashedPassword = await bcrypt.hash(registerDto.password, 10);
-    const user = await this.userService.create({
-      ...registerDto,
-      password: hashedPassword,
-    });
-    this.logger.log(`User registered successfully with ID: ${user._id.toString()}`);
-    return { message: 'User registered', user };
-  }
 
   async login(loginDto: LoginDto, res: Response) {
     this.logger.log(`Login attempt for email: ${loginDto.email}`);
