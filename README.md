@@ -57,9 +57,10 @@ npm run dev
 | Redis              | redis://localhost:6379                     | Base de données pour les queues                |
 
 > Tip : Si tu changes les ports dans ton `.env` ou dans les configs NestJS/Next.js, ces URLs changent automatiquement (ex: `PORT_API=5000` → http://localhost:5000/api/docs).
----
+
 ### Structure du projet
 
+```text
 coworking-space/
 ├── apps/
 │   ├── web/              → Next.js 15 (App Router) + TypeScript + Tailwind
@@ -67,3 +68,4 @@ coworking-space/
 │   └── email-service/    → Service dédié aux e-mails + BullMQ queues
 ├── libs/                 → Code partagé (schemas, DTOs, utils…)
 └── README.md
+```
