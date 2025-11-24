@@ -48,7 +48,7 @@ export default function Facilities() {
                   className="text-primary size-7"   
                   
                 />
-                  <span className="font-semibold text-foreground text-base">
+                  <span className="font-medium text-foreground text-base">
                 {f.label}
               </span>
               </div>
