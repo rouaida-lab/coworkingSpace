@@ -11,7 +11,7 @@ async function bootstrap() {
 
   app.use(cookieParser()); 
   app.enableCors({
-  origin: process.env.API_URL || 'http://localhost:3000',
+  origin: process.env.FRONTEND_URL || process.env.FRONTEND_URL_PROD ||'http://localhost:3000',
   credentials: true,
 });
   app.useGlobalPipes(new ValidationPipe({
