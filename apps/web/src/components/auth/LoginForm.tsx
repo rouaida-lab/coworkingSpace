@@ -35,6 +35,8 @@ export default function LoginForm() {
     try {
       const res = await authService.login(parsed.data);
       toast.success(res.success || 'Logged in successfully!');
+            window.location.href = '/rooms'; 
+
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Login failed');
     } finally {

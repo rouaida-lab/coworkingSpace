@@ -43,13 +43,13 @@ export class AuthService {
     const payload = { sub: user._id, email: user.email, userType: user.membershipType };
     const token = this.jwtService.sign(payload);
 
-    res.cookie('jwt', token, {
+res.cookie('jwt', token, {
       httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-        path: '/',         
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
       maxAge: 1000 * 60 * 60 * 24, 
     });
+
 
     this.logger.log(`User logged in successfully: ${loginDto.email}`);
     return { message: 'Login successful' };
