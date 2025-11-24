@@ -1,18 +1,56 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [".env", ".env.local", ".env.production"],
   "tasks": {
-    "dev": {
-      "cache": false,
-      "persistent": true
-    },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "outputs": [".next/**", "dist/**", "build/**"],
+      "env": [
+        "NODE_ENV",
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_FRONTEND_URL"
+      ],
+      "passThroughEnv": [
+        "NODE_ENV",
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_FRONTEND_URL"
+      ]
     },
+
+    "web#build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", ".next/cache/**"],
+      "env": [
+        "NODE_ENV",
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_FRONTEND_URL"
+      ],
+      "passThroughEnv": [
+        "NODE_ENV",
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_FRONTEND_URL"
+      ]
+    },
+
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "env": [
+        "NODE_ENV",
+        "NEXT_PUBLIC_API_URL"
+      ]
+    },
+
     "lint": {
       "outputs": []
     },
+
     "format": {
+      "outputs": []
+    },
+
+    "start": {
+      "dependsOn": ["build"],
       "outputs": []
     }
   }
