@@ -61,9 +61,17 @@ Do More Than Just Work. Create. Innovate.
                 </div>
 
                 <div className="flex justify-between items-center">
-                  <h3 className="text-2xl font-bold text-foreground group-hover:text-primary transition">
+                  <div className="flex gap-2">
+                    <h3 className="text-2xl font-bold text-foreground group-hover:text-primary transition">
                     {room.title}
                   </h3>
+               {room.isPremium && (
+        <div className="flex items-center gap-2 text-gray-500 bg-light-gray/50 rounded-full px-4 py-2 text-sm font-semibold">
+          Premium
+        </div>
+      )}
+
+                  </div>
                   <div className="flex items-center gap-2 text-white bg-black rounded-full px-4 py-2 text-sm font-medium">
                     <FontAwesomeIcon icon={faUser} className="w-4 h-4" />
                     1 {room.capacity > 1 ? "-" : ""} {room.capacity} {room.capacity > 1 ? "people" : "person"}

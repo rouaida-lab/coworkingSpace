@@ -12,7 +12,7 @@ export default function ConfirmBookingPage() {
   const { status, message } = useConfirmBooking(token);
 
   if (status === 'success') {
-    setTimeout(() => router.push('/bookings'), 3000);
+    setTimeout(() => router.push('/rooms'), 3000);
   }
 
   return (

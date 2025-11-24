@@ -1,5 +1,5 @@
 // app/rooms/[roomNumber]/page.tsx
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -8,8 +8,13 @@ import BookingForm from "@/components/booking/BookingForm";
 import { roomService } from "@/services/rooms/rooms.service";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMapMarkerAlt } from "@fortawesome/free-solid-svg-icons";
+import { getCurrentUser } from "@/lib/current-user";
+import { AuthUser } from "@/app/types/auth";
 
-async function RoomDetail({ roomNumber }: Readonly<{ roomNumber: number }>) {
+async function RoomDetail({
+  roomNumber,
+  user,
+}: Readonly<{ roomNumber: number; user: AuthUser }>) {
   let room ;
   try {
     room = await roomService.getByRoomNumber(roomNumber);
@@ -54,9 +59,18 @@ async function RoomDetail({ roomNumber }: Readonly<{ roomNumber: number }>) {
             />
           </div>
         </div>
-
 <div className="col-span-2">
-          <BookingForm roomNumber={room.roomNumber} roomTitle={room.title} />
+   {room.isPremium && user.userType !== "premium" ? (
+  <div className="p-8 border-2 border-light-gray rounded-[var(--radius)] content-center h-full shadow-xl text-center">
+    <h2 className="text-2xl font-bold mb-4">Upgrade Required</h2>
+    <p className="text-muted-foreground mb-6">
+      Booking this premium space is available for Premium members only. Please upgrade your membership to access this feature.
+    </p>
+  </div>
+) : (
+  <BookingForm roomNumber={room.roomNumber} roomTitle={room.title} />
+)}
+
         </div>
       </div>
     </div>
@@ -66,19 +80,20 @@ async function RoomDetail({ roomNumber }: Readonly<{ roomNumber: number }>) {
 export default async function RoomDetailPage({
   params,
 }: Readonly<{ params: Promise<{ roomNumber: string }> }>) {
+
   const { roomNumber } = await params;
 
-  try {
-    await roomService.getByRoomNumber(Number(roomNumber));
-  } catch {
-    notFound();
+  const user = await getCurrentUser(); 
+
+  if (!user) {
+    redirect("/auth/login");
   }
 
   return (
     <>
       <Navbar />
-      <main className="pt-24 min-h-screen bg-background text-foreground">
-        <RoomDetail roomNumber={Number(roomNumber)} />
+      <main className="py-16 min-h-screen bg-background text-foreground ">
+        <RoomDetail roomNumber={Number(roomNumber)} user={user} />
       </main>
       <Footer />
     </>
