@@ -9,11 +9,11 @@ import { Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface BookingFormProps {
-  roomNumber: number;
-  roomTitle: string;
+  readonly roomNumber: number;
+  readonly roomTitle: string;
 }
 
-export default function BookingForm({ roomNumber, roomTitle }: BookingFormProps) {
+export default function BookingForm({ roomNumber, roomTitle }: Readonly<BookingFormProps>) {
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof CreateBookingInput, string>>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const formRef = useRef<HTMLFormElement>(null); // ← This fixes everything
@@ -57,20 +57,20 @@ export default function BookingForm({ roomNumber, roomTitle }: BookingFormProps)
     }
   }
 
-  const tomorrow = format(new Date(Date.now() + 24 * 60 * 60 * 1000), "yyyy-MM-dd'T'HH:mm");
+const now = format(new Date(), "yyyy-MM-dd'T'HH:mm");
 
   return (
     <div className="card">
       <div className="card-body space-y-8">
-        <div className="text-center -mt-6">
+          <div className="text-center -mt-6">
           <p className="text-3xl font-medium tracking-tight">Book a Space</p>
           <p className="text-muted-foreground text-lg">
-            Book Room number {roomNumber}
+            Book Room number {roomNumber}{roomTitle ? ` — ${roomTitle}` : ''}
           </p>
         </div>
 
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-8" noValidate>
-          <div className="grid md:grid-cols-2 gap-8">
+          <div className="grid md:grid-cols-1 3xl:grid-cols-2 gap-8">
             <div className="space-y-2">
               <label className="text-sm font-bold uppercase tracking-wider">
                 Start date & time
@@ -78,7 +78,7 @@ export default function BookingForm({ roomNumber, roomTitle }: BookingFormProps)
               <input
                 name="startTime"
                 type="datetime-local"
-                min={tomorrow}
+                min={now}
                 required
                 className={`input shadow-natural hover:shadow-deep ${fieldErrors.startTime ? 'border-danger' : ''}`}
               />
@@ -92,7 +92,7 @@ export default function BookingForm({ roomNumber, roomTitle }: BookingFormProps)
               <input
                 name="endTime"
                 type="datetime-local"
-                min={tomorrow}
+                min={now}
                 required
                 className={`input shadow-natural hover:shadow-deep ${fieldErrors.endTime ? 'border-danger' : ''}`}
               />

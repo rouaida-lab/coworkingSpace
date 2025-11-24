@@ -14,6 +14,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Room, RoomDocument } from 'src/room/schemas/room.schema';
 import { UserPayloadDto } from 'src/user/dto/user-payload.dto';
 import { MembershipType } from 'src/user/schemas/user.schema';
+import { format } from 'date-fns';
 
 interface JwtPayload {
   bookingId: string;
@@ -125,15 +126,18 @@ async confirmBooking(token: string) {
     await booking.save();
     throw new BadRequestException('This time slot was taken by someone else.');
   }
-
+const startTimeMs = new Date(booking.startTime).getTime();
+const endTimeMs = new Date(booking.endTime).getTime();
+  const formattedStart = format(new Date(startTimeMs), "PPPp");
+  const formattedEnd = format(new Date(endTimeMs), "PPPp");
   // CONFIRMÉ → on passe en CONFIRMED
   booking.status = BookingStatus.CONFIRMED;
   await booking.save();
-
+await this.emailQueue.add('send', { to: [booking.guests],
+   subject: 'Your invited to the booking', template: 'invitation', 
+   context: { roomNumber: booking.roomNumber, startTime: formattedStart, endTime: formattedEnd, bookingId: booking._id.toString(), }, });
  const now = Date.now(); // shorter and safer
 
-const startTimeMs = new Date(booking.startTime).getTime();
-const endTimeMs = new Date(booking.endTime).getTime();
 
 // === 1. Reminder: 5 minutes BEFORE START ===
 if (startTimeMs > now) {
@@ -145,11 +149,15 @@ if (startTimeMs > now) {
       to: booking.guests,
       subject: 'Your booking starts in 5 minutes!',
       template: 'reminder',
-      context: {
-        bookingId: booking._id.toString(),
-        roomNumber: booking.roomNumber,
-        startTime: booking.startTime,
-      },
+        context: {
+      type: 'start',
+      year: new Date().getFullYear(),
+      bookingId: booking._id.toString(),
+      roomNumber: booking.roomNumber,
+      startTime: formattedStart,
+      endTime: formattedEnd,
+      text: 'Your booking will start in 5 minutes. Please make your way to the room.',
+    },
     }, { delay: delayUntilStartReminder });
   }
 }
@@ -164,11 +172,15 @@ if (endTimeMs > now) {
       to: booking.guests,
       subject: 'Your booking ends in 5 minutes',
       template: 'reminder',
-      context: {
-        bookingId: booking._id.toString(),
-        roomNumber: booking.roomNumber,
-        endTime: booking.endTime,
-      },
+    context: {
+      type: 'end',
+      year: new Date().getFullYear(),
+      bookingId: booking._id.toString(),
+      roomNumber: booking.roomNumber,
+      startTime: formattedStart,
+      endTime: formattedEnd,
+      text: 'Your booking will end in 5 minutes. Please wrap up.',
+    },
     }, { delay: delayUntilEndReminder });
   } else {
     this.logger.log('End reminder not scheduled: booking ends too soon or already passed');

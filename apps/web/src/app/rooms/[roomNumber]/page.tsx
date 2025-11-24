@@ -9,7 +9,7 @@ import { roomService } from "@/services/rooms/rooms.service";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMapMarkerAlt } from "@fortawesome/free-solid-svg-icons";
 
-async function RoomDetail({ roomNumber }: { roomNumber: number }) {
+async function RoomDetail({ roomNumber }: Readonly<{ roomNumber: number }>) {
   let room ;
   try {
     room = await roomService.getByRoomNumber(roomNumber);
@@ -21,9 +21,8 @@ async function RoomDetail({ roomNumber }: { roomNumber: number }) {
     <div className="">
       <HeroBreadcrumb />
 
-      <div className="grid lg:grid-cols-2 gap-12 mt-12">
-        {/* Left: Infos + Images */}
-        <div>
+<div className="grid lg:grid-cols-5 gap-12 mt-12">
+<div className="col-span-3">
           <p className="text-primary font-semibold text-sm tracking-[0.4em] uppercase">
             Our Space
           </p>
@@ -44,20 +43,19 @@ async function RoomDetail({ roomNumber }: { roomNumber: number }) {
               alt={room.title}
               width={600}
               height={400}
-              className="rounded-2xl shadow-xl object-cover h-64"
+              className=" shadow-xl object-cover h-64"
             />
             <Image
               src={room.img || "/images/fallback-room.jpg"}
               alt={room.title}
               width={600}
               height={400}
-              className="rounded-2xl shadow-xl object-cover h-64"
+              className=" shadow-xl object-cover h-64"
             />
           </div>
         </div>
 
-        {/* Right: Formulaire de réservation */}
-        <div>
+<div className="col-span-2">
           <BookingForm roomNumber={room.roomNumber} roomTitle={room.title} />
         </div>
       </div>
@@ -67,14 +65,11 @@ async function RoomDetail({ roomNumber }: { roomNumber: number }) {
 
 export default async function RoomDetailPage({
   params,
-}: {
-  params: Promise<{ roomNumber: string }>;
-}) {
+}: Readonly<{ params: Promise<{ roomNumber: string }> }>) {
   const { roomNumber } = await params;
 
-  let room;
   try {
-    room = await roomService.getByRoomNumber(Number(roomNumber));
+    await roomService.getByRoomNumber(Number(roomNumber));
   } catch {
     notFound();
   }

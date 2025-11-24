@@ -73,7 +73,7 @@
   .input {
   @apply w-full;
   @apply px-5 py-3; /* padding amélioré */
-  @apply border  border-light-gray rounded-[var(--radius)];
+  @apply border-2  border-light-gray rounded-[var(--radius)];
   @apply bg-gray-50 dark:bg-gray-900;
   @apply  placeholder:text-gray-400;
   @apply text-base leading-tight; /* meilleur rendu */
@@ -110,9 +110,7 @@
     @apply border border-primary bg-transparent text-primary hover:bg-primary/10;
   }
 
-  .card {
-    @apply bg-white dark:bg-gray-900 rounded-[var(--radius)] shadow-sm border;
-  }
+ 
 }
 
 /* ──────────────────────────────────────────────────────────────
