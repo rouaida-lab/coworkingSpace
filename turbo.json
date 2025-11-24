@@ -1,7 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": [".env", ".env.local", ".env.production"],
-  "tasks": {
+  "pipeline": {
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".next/**", "dist/**", "build/**"],
@@ -19,7 +19,7 @@
 
     "web#build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", ".next/cache/**"],
+      "outputs": [".next/**", "!.next/cache/**"],   // LÀ EST LE BUG !
       "env": [
         "NODE_ENV",
         "NEXT_PUBLIC_API_URL",
@@ -41,17 +41,8 @@
       ]
     },
 
-    "lint": {
-      "outputs": []
-    },
-
-    "format": {
-      "outputs": []
-    },
-
-    "start": {
-      "dependsOn": ["build"],
-      "outputs": []
-    }
+    "lint": { "outputs": [] },
+    "format": { "outputs": [] },
+    "start": { "dependsOn": ["build"], "outputs": [] }
   }
 }
