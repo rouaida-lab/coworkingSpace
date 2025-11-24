@@ -45,7 +45,7 @@ export class AuthService {
 
     res.cookie('jwt', token, {
       httpOnly: true,
-      secure: false,
+      secure: true,
       sameSite: 'none',
         path: '/',         
       maxAge: 1000 * 60 * 60 * 24, 
