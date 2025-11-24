@@ -1,16 +1,211 @@
-<h2>Booking {{#if confirmed}}confirmed{{else}}created (pending confirmation){{/if}}</h2>
-<p>Room: {{roomNumber}}</p>
-<p>Start: {{startTime}}</p>
-<p>End: {{endTime}}</p>
+<!-- apps/email-service/src/templates/booking-status.hbs -->
+<!-- Utilisé pour : demande de confirmation + confirmation finale -->
 
-{{#if guests}}
-<p>Guests:</p>
-<ul>
-  {{#each guests}}<li>{{this}}</li>{{/each}}
-</ul>
-{{/if}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>
+    {{#if confirmed}}Booking Confirmed{{else}}Confirm Your Booking{{/if}} • Coworking Space
+  </title>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0; padding: 0;
+      background: #0A0A0A;
+      font-family: 'Epilogue', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #171717;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: white;
+      overflow: hidden;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.18);
+    }
+    .header {
+      background: #FF831A;
+      color: white;
+      padding: 60px 30px;
+      text-align: center;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 3.2rem;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+    }
+    .header .subtitle {
+      font-size: 1.4rem;
+      margin-top: 12px;
+      opacity: 0.95;
+      font-weight: 600;
+    }
+    .content {
+      padding: 40px 30px;
+      background: #FFFFFF;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 12px 32px;
+      font-weight: 900;
+      font-size: 1.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 20px 0;
+    }
+    .status-confirmed {
+      background: #E8F5E8;
+      color: #2E7D32;
+      border: 3px solid #4CAF50;
+    }
+    .status-pending {
+      background: #FFF4E5;
+      color: #FF831A;
+      border: 3px solid #FF831A;
+    }
+    .details {
+      background: #FAFAFA;
+      border-left: 8px solid #FF831A;
+      padding: 30px;
+      margin: 32px 0;
+    }
+    .details p {
+      margin: 16px 0;
+      font-size: 1.2rem;
+    }
+    .details strong {
+      color: #171717;
+      font-weight: 700;
+    }
+    .guests {
+      background: #F0F0F0;
+      padding: 20px;
+      margin: 24px 0;
+    }
+    .guests ul {
+      margin: 12px 0 0 20px;
+      padding: 0;
+    }
+    .guests li {
+      margin: 8px 0;
+      font-size: 1.05rem;
+    }
+    .btn {
+      display: block;
+      width: fit-content;
+      margin: 32px auto;
+      background: #FF831A;
+      color: white;
+      padding: 18px 48px;
+      font-weight: 700;
+      font-size: 1.2rem;
+      text-decoration: none;
+      box-shadow: 0 10px 25px rgba(255, 131, 26, 0.3);
+      transition: all 0.3s;
+    }
+    .btn:hover {
+      background: #e67a00;
+      transform: translateY(-3px);
+    }
+    .footer {
+      text-align: center;
+      padding: 40px 30px;
+      background: #0A0A0A;
+      color: #999;
+      font-size: 0.9rem;
+    }
+    .footer a {
+      color: #FF831A;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #000; }
+      .container, .content { background: #171717; color: #EDEDED; }
+      .details { background: #252525; }
+      .guests { background: #2A2A2A; }
+      .status-confirmed { background: #1B5E20; color: #A5D6A7; border-color: #66BB6A; }
+      .status-pending { background: #3D2A00; color: #FFCC80; border-color: #FF831A; }
+      .footer { color: #666; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
 
-{{#unless confirmed}}
-<p>Please confirm your booking by clicking the link below:</p>
-<p><a href="{{confirmationLink}}">{{confirmationLink}}</a></p>
-{{/unless}}
+    <!-- Header -->
+    <div class="header">
+      <h1>
+        {{#if confirmed}}Confirmed{{else}}Booking Request{{/if}}
+      </h1>
+      <p class="subtitle">
+        {{#if confirmed}}
+          Your room is officially reserved
+        {{else}}
+          Please confirm within 1 hour
+        {{/if}}
+      </p>
+    </div>
+
+    <!-- Content -->
+    <div class="content" style="text-align:center;">
+
+      <!-- Status Badge -->
+      <div class="status-badge {{#if confirmed}}status-confirmed{{else}}status-pending{{/if}}">
+        {{#if confirmed}}Confirmed{{else}}Pending Confirmation{{/if}}
+      </div>
+
+      <h2 style="margin:32px 0 16px; font-weight:900; font-size:2rem; color:#171717;">
+        Room {{roomNumber}}
+      </h2>
+
+      <div class="details">
+        <p><strong>Start:</strong> {{startTime}}</p>
+        <p><strong>End:</strong> {{endTime}}</p>
+      </div>
+
+      {{#if guests}}
+      <div class="guests">
+        <p style="margin:0 0 12px; font-weight:700; color:#171717;">Invited Guests:</p>
+        <ul>
+          {{#each guests}}
+            <li>{{this}}</li>
+          {{/each}}
+        </ul>
+      </div>
+      {{/if}}
+
+      {{#unless confirmed}}
+      <p style="font-size:1.3rem; color:#000; margin:32px 0;">
+        Click the button below to confirm your booking:
+      </p>
+      <a href="{{confirmationLink}}" class="btn">
+        Confirm My Booking
+      </a>
+      <p style="color:#666; margin-top:20px; font-size:0.95rem;">
+        This link expires in 1 hour
+      </p>
+      {{/unless}}
+
+      {{#if confirmed}}
+      <p style="font-size:1.4rem; margin:40px 0; color:#2E7D32; font-weight:600;">
+        Your booking is confirmed and saved in your dashboard.
+      </p>
+      {{/if}}
+
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <p style="margin:0;">
+        © {{year}} Coworking Space • All rights reserved<br>
+        <a href="{{process.env.FRONTEND_URL}}">{{process.env.FRONTEND_URL}}</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

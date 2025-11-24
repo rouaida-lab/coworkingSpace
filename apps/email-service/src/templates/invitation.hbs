@@ -1,0 +1,151 @@
+<!-- apps/email-service/src/templates/invitation.hbs -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You’re Invited • Coworking Space</title>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #0A0A0A;
+      font-family: 'Epilogue', sans-serif;
+      color: #171717;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: white;
+      overflow: hidden;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.18);
+    }
+    .header {
+      background: #FF831A;
+      color: white;
+      padding: 50px 30px;
+      text-align: center;
+      position: relative;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+    }
+    .header .subtitle {
+      font-size: 1.3rem;
+      opacity: 0.95;
+      margin-top: 12px;
+      font-weight: 600;
+    }
+    .content {
+      padding: 40px 30px;
+      background: #FFFFFF;
+    }
+    .highlight {
+      background: #FFF4E5;
+      border: 3px solid #FF831A;
+      padding: 32px;
+      text-align: center;
+      margin: 30px 0;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #171717;
+    }
+    .details {
+      background: #FAFAFA;
+      border-left: 8px solid #FF831A;
+      padding: 28px;
+      margin: 32px 0;
+    }
+    .details p {
+      margin: 16px 0;
+      font-size: 1.15rem;
+    }
+    .details strong {
+      color: #171717;
+      font-weight: 700;
+    }
+    .btn {
+      display: block;
+      width: fit-content;
+      margin: 32px auto 0;
+      background: #FF831A;
+      color: white;
+      padding: 16px 40px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      text-decoration: none;
+      box-shadow: 0 8px 20px rgba(255, 131, 26, 0.3);
+      transition: all 0.3s;
+    }
+    .btn:hover {
+      background: #e67a00;
+      transform: translateY(-2px);
+    }
+    .footer {
+      text-align: center;
+      padding: 40px 30px;
+      background: #0A0A0A;
+      color: #999;
+      font-size: 0.9rem;
+    }
+    .footer a {
+      color: #FF831A;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #000; }
+      .container { background: #171717; }
+      .content { background: #171717; color: #EDEDED; }
+      .details { background: #252525; }
+      .highlight { background: #3D2A00; color: #FF831A; border-color: #FF831A; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header Orange Icon -->
+    <div class="header">
+      <h1>You’re Invited</h1>
+      <p class="subtitle">A meeting has been scheduled</p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="content">
+
+      <div class="highlight">
+        Room {{roomNumber}} is booked for you
+      </div>
+
+      <div class="details">
+        <p><strong>Date & Time</strong></p>
+        <p>From: <strong>{{startTime}}</strong></p>
+        <p>To: <strong>{{endTime}}</strong></p>
+      </div>
+
+      <p style="text-align:center; font-size:1.1rem; color:#555;">
+        You’ve been invited to join this meeting at the Coworking Space.<br>
+        See you there!
+      </p>
+
+      <!-- Optional: Add to calendar button -->
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <p style="margin:0;">
+        © {{year}} Coworking Space • All rights reserved<br>
+        <a href="{{process.env.FRONTEND_URL}}">{{process.env.FRONTEND_URL}}</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

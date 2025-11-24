@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNumber, IsDateString, IsArray, IsDate } from 'class-validator';
+import { IsString, IsNumber, IsDateString, IsArray } from 'class-validator';
 
 export class CreateBookingDto {
   @ApiProperty({ description: 'The number of the room to book' })

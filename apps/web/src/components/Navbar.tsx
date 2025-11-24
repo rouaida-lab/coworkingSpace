@@ -12,7 +12,7 @@ export default function Navbar() {
         <nav className="hidden md:flex items-center gap-10 text-lg font-medium tracking-wide">
           <Link href="/" className="hover:text-primary transition">Home</Link>
           <Link href="/about" className="hover:text-primary transition">About</Link>
-          <Link href="/spaces" className="font-bold">Spaces</Link>
+          <Link href="/rooms" className="font-bold">Spaces</Link>
           <Link href="/pricing" className="hover:text-primary transition">Pricing</Link>
           <Link href="/contact" className="hover:text-primary transition">Contact</Link>
         </nav>

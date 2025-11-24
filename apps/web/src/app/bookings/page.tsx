@@ -5,7 +5,7 @@ export default async function BookingsPage() {
   const user = await getCurrentUser(); 
 
   if (!user) {
-    redirect('/api/auth/login');
+    redirect('/auth/login');
   }
 
   return (

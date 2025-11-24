@@ -31,145 +31,159 @@ export class BookingService {
     @InjectQueue('email') private readonly emailQueue: Queue,
   ) {}
 
-  async create(dto: CreateBookingDto, user: UserPayloadDto) {
-    this.logger.log(`User ${user.userId} creating booking for room ${dto.roomNumber} `);
-    
-    const { startTime, endTime, roomNumber, guests = [] } = dto;
 
-    const room = await this.roomModel.findOne({ roomNumber }).exec();
-    if (!room) throw new NotFoundException(`Room ${roomNumber} not found`);
+async create(dto: CreateBookingDto, user: UserPayloadDto) {
+  this.logger.log(`User ${user.userId} creating booking for room ${dto.roomNumber}`);
 
-    if (user.userType === MembershipType.REGULAR) {
-      const start = new Date(startTime);
-      const isWeekend = [0, 6].includes(start.getDay());
-      const isOutOfHours = start.getHours() < 8 || new Date(endTime).getHours() > 18;
-      if (isWeekend || isOutOfHours) {
-        throw new BadRequestException('Regular members can only book Mon–Fri, 8 AM–6 PM');
-      }
-    }
+  const { startTime, endTime, roomNumber, guests = [] } = dto;
 
-    const conflict = await this.bookingModel.findOne({
-      roomNumber,
-      status: BookingStatus.CONFIRMED,
-      $or: [{ startTime: { $lt: endTime }, endTime: { $gt: startTime } }],
-    });
-    if (conflict) throw new BadRequestException('Room already booked at this time');
+  // 1. Room exists?
+  const room = await this.roomModel.findOne({ roomNumber }).exec();
+  if (!room) throw new NotFoundException(`Room ${roomNumber} not found`);
 
-    
-    const booking = await this.bookingModel.create({
-      ...dto,
-      userId: user.userId,
-      status: BookingStatus.PENDING,
-    });
+  // 2. Regular member restrictions
+  if (user.userType === MembershipType.REGULAR) {
+    const start = new Date(startTime);
+    const end = new Date(endTime);
+    const isWeekend = [0, 6].includes(start.getDay());
+    const isOutOfHours = start.getHours() < 8 || end.getHours() > 18;
 
-
-    const token = this.jwtService.sign(
-      { bookingId: booking._id.toString() },
-      { expiresIn: '1h' },
-    );
-const startTimes = new Date(dto.startTime).getTime();
-  const endTimes = new Date(dto.endTime).getTime();
-  const now = Date.now();
-
-  const recipients = [user.email];
-   
-    await this.emailQueue.add('send', {
-      to: [user.email, ...guests],
-      subject: 'Please confirm your booking',
-      template: 'confirmation',
-      context: {
-        name: 'Guest',
-        bookingId: booking._id.toString(),
-        roomNumber,
-        startTime,
-        endTime,
-        guests,
-      confirmationLink: `${process.env.API_URL}/booking/confirm?token=${token}`,
-      },
-    });
-
-    this.logger.log(`Confirmation email queued for ${user.email}`);
-// 2. Reminder: 5 minutes before START
-  if (startTimes - now > 0) {
-    const delayBeforeStart = startTimes - now - 5 * 60 * 1000; // 5 min before
-    if (delayBeforeStart > 0) {
-      await this.emailQueue.add('reminder', {
-        to: recipients,
-        subject: 'Your booking starts in 5 minutes!',
-        template: 'reminder',
-        context: {
-          bookingId: booking._id.toString(),
-          roomNumber: dto.roomNumber,
-          startTime: dto.startTime,
-          endTime: dto.endTime,
-          type: 'start',
-        },
-      }, { delay: delayBeforeStart });
+    if (isWeekend || isOutOfHours) {
+      throw new BadRequestException('Regular members can only book Mon–Fri, 8 AM–6 PM');
     }
   }
 
-  if (endTimes - now > 0) {
-    const delayBeforeEnd = endTimes - now - 5 * 60 * 1000; // 5 min before end
-    if (delayBeforeEnd > 0) {
-      await this.emailQueue.add('reminder', {
-        to: recipients,
-        subject: 'Your booking ends in 5 minutes',
-        template: 'reminder',
-        context: {
-          bookingId: booking._id.toString(),
-          roomNumber: dto.roomNumber,
-          startTime: dto.startTime,
-          endTime: dto.endTime,
-          type: 'end',
-        },
-      }, { delay: delayBeforeEnd });
-          this.logger.log(`Reminder email queued for end of booking to ${recipients.join(', ')} after ${delayBeforeEnd} ms`);
+  // 3. No conflict with CONFIRMED bookings
+  const conflict = await this.bookingModel.findOne({
+    roomNumber,
+    status: BookingStatus.CONFIRMED,
+    $or: [{ startTime: { $lt: endTime }, endTime: { $gt: startTime } }],
+  });
 
-    }
+  if (conflict) {
+    throw new BadRequestException('This time slot is already booked');
   }
-    return {
-      message: 'Booking created! Check your email to confirm.',
+
+  // 4. Create PENDING booking
+  const booking = await this.bookingModel.create({
+    ...dto,
+   userId: user.userId,
+    status: BookingStatus.PENDING,
+  });
+
+  // 5. Generate token
+  const token = this.jwtService.sign(
+    { bookingId: booking._id.toString() },
+    { expiresIn: '1h' }
+  );
+  // 6. ONLY send confirmation email (no reminders yet!)
+  await this.emailQueue.add('send', {
+    to: [user.email],
+    subject: 'Please confirm your booking',
+    template: 'confirmation',
+    context: {
       bookingId: booking._id.toString(),
-      confirmationToken: token,
-    };
+      roomNumber,
+      startTime: new Date(startTime).toLocaleString(),
+      endTime: new Date(endTime).toLocaleString(),
+      guests,
+      confirmationLink: `${process.env.FRONTEND_URL}/bookings/confirm?token=${token}`,
+    },
+  });
+
+  return {
+    message: 'Booking created! Please check your email to confirm.',
+    bookingId: booking._id.toString(),
+  };
+}
+
+async confirmBooking(token: string) {
+  let payload: JwtPayload;
+  try {
+    payload = this.jwtService.verify<JwtPayload>(token);
+  } catch {
+    throw new BadRequestException('Invalid or expired token');
   }
 
-  async confirmBooking(token: string) {
-    let payload: JwtPayload;
-    try {
-      payload = this.jwtService.verify<JwtPayload>(token);
-    } catch {
-      throw new BadRequestException('Invalid or expired token');
-    }
+  const booking = await this.bookingModel.findById(payload.bookingId);
+  if (!booking) throw new NotFoundException('Booking not found');
 
-    const booking = await this.bookingModel.findById(payload.bookingId);
-    if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.status === BookingStatus.CONFIRMED) {
-      return { message: 'Already confirmed', booking };
-    }
+  if (booking.status === BookingStatus.CONFIRMED) {
+    return { message: 'Already confirmed', booking };
+  }
 
-    booking.status = BookingStatus.CONFIRMED;
+  // Vérifier qu’aucune autre réservation confirmée n’a pris la place
+  const conflict = await this.bookingModel.findOne({
+    roomNumber: booking.roomNumber,
+    status: BookingStatus.CONFIRMED,
+    _id: { $ne: booking._id },
+    $or: [{ startTime: { $lt: booking.endTime }, endTime: { $gt: booking.startTime } }],
+  });
+
+  if (conflict) {
+    booking.status = BookingStatus.CANCELLED;
     await booking.save();
+    throw new BadRequestException('This time slot was taken by someone else.');
+  }
 
-   
-    await this.emailQueue.add('send', {
-      to: ['guest@example.com'],
-      subject: 'Your booking is confirmed!',
-      template: 'confirmation',
+  // CONFIRMÉ → on passe en CONFIRMED
+  booking.status = BookingStatus.CONFIRMED;
+  await booking.save();
+
+ const now = Date.now(); // shorter and safer
+
+const startTimeMs = new Date(booking.startTime).getTime();
+const endTimeMs = new Date(booking.endTime).getTime();
+
+// === 1. Reminder: 5 minutes BEFORE START ===
+if (startTimeMs > now) {
+  const delayUntilStartReminder = startTimeMs - now - 5 * 60 * 1000; // ms until 5 min before start
+
+  if (delayUntilStartReminder > 0) {
+    this.logger.log(`Scheduling START reminder in ${Math.round(delayUntilStartReminder / 1000)} seconds`);
+    await this.emailQueue.add('reminder', {
+      to: booking.guests,
+      subject: 'Your booking starts in 5 minutes!',
+      template: 'reminder',
       context: {
-        name: 'Guest',
         bookingId: booking._id.toString(),
         roomNumber: booking.roomNumber,
         startTime: booking.startTime,
-        endTime: booking.endTime,
-        confirmed: true,
       },
-    });
-
-    return { message: 'Booking confirmed!', booking };
+    }, { delay: delayUntilStartReminder });
   }
+}
 
-  async findOne(id: string) {
+// === 2. Reminder: 5 minutes BEFORE END ===
+if (endTimeMs > now) {
+  const delayUntilEndReminder = endTimeMs - now - 5 * 60 * 1000;
+
+  if (delayUntilEndReminder > 0) {
+    this.logger.log(`Scheduling END reminder in ${Math.round(delayUntilEndReminder / 60000)} minutes`);
+    await this.emailQueue.add('reminder', {
+      to: booking.guests,
+      subject: 'Your booking ends in 5 minutes',
+      template: 'reminder',
+      context: {
+        bookingId: booking._id.toString(),
+        roomNumber: booking.roomNumber,
+        endTime: booking.endTime,
+      },
+    }, { delay: delayUntilEndReminder });
+  } else {
+    this.logger.log('End reminder not scheduled: booking ends too soon or already passed');
+  }
+}
+
+  this.logger.log(`Booking ${booking._id.toString()} confirmed and reminders scheduled`);
+
+  return {
+    message: 'Booking confirmed successfully!',
+    booking,
+  };
+}
+
+async findOne(id: string) {
     const booking = await this.bookingModel.findById(id).lean();
     if (!booking) throw new NotFoundException('Not found');
     return booking;
