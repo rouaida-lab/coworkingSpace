@@ -8,27 +8,13 @@ Système complet de réservation de salles de coworking avec :
 
 **Stack** : Monorepo NestJS + Next.js 15 + MongoDB + Redis + BullMQ + TailwindCSS
 
-Badge de statut (à ajouter plus tard si tu veux)  
 ![NestJS](https://img.shields.io/badge/nestjs-E0234E?style=for-the-badge&logo=nestjs&logoColor=white)
 ![Next.js](https://img.shields.io/badge/next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white)
 
 ---
 
-### Structure du projet
 
-coworking-space/
-├── apps/
-│ ├── web/ → Next.js 15 (App Router) + TypeScript + Tailwind
-│ ├── booking-service/ → NestJS (backend principal)
-│ └── email-service/ → Service dédié aux e-mails + BullMQ queues
-├── libs/ → Code partagé (schemas, DTOs, utils…)
-├── redis/ → Configuration Docker Redis
-├── .env.example → Template des variables d’environnement
-├── docker-compose.yml
-└── README.md
-
----
 
 ### Prérequis
 
@@ -71,3 +57,13 @@ npm run dev
 
 > Tip : Si tu changes les ports dans ton `.env` ou dans les configs NestJS/Next.js, ces URLs changent automatiquement (ex: `PORT_API=5000` → http://localhost:5000/api/docs).
 ```
+### Structure du projet
+
+```text
+coworking-space/
+├── apps/
+│   ├── web/              → Next.js 15 (App Router) + TypeScript + Tailwind
+│   ├── booking-service/  → NestJS (backend principal)
+│   └── email-service/    → Service dédié aux e-mails + BullMQ queues
+├── libs/                 → Code partagé (schemas, DTOs, utils…)
+└── README.md
